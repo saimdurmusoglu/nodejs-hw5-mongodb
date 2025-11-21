@@ -1,19 +1,17 @@
-import HttpError from "../helpers/HttpError.js";
+import createHttpError from 'http-errors';
 
-const validateBody = (schema) => (req, res, next) => {
-  const { error: validationError } = schema.validate(req.body, {
-    abortEarly: false,
-  });
-
-  if (validationError) {
-    const errorMessage = validationError.details
-      .map((detail) => detail.message)
-      .join(", ");
-
-    return next(HttpError(400, errorMessage));
+const validateBody = (schema) => async (req, res, next) => {
+  try {
+    await schema.validateAsync(req.body, {
+      abortEarly: false,
+    });
+    next();
+  } catch (err) {
+    const error = createHttpError(400, 'Bad Request', {
+      errors: err.details,
+    });
+    next(error);
   }
-
-  next();
 };
 
 export default validateBody;

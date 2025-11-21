@@ -1,45 +1,70 @@
-// src/services/contacts.js
 import { Contact } from '../db/models/contact.js';
 
 export const getAllContacts = async ({
   filter = {},
-  skip,
-  perPage,
-  sortBy,
-  sortOrder,
+  skip = 0,
+  perPage = 10,
+  sortBy = 'name',
+  sortOrder = 'asc',
+  userId,
 }) => {
   const sortOptions = { [sortBy]: sortOrder };
 
-  const data = await Contact.find(filter)
+  const contactsQuery = Contact.find({ ...filter, userId });
+
+  const contactsCount = await Contact.countDocuments({ ...filter, userId });
+
+  const contacts = await contactsQuery
     .skip(skip)
     .limit(perPage)
-    .sort(sortOptions);
+    .sort(sortOptions)
+    .exec();
 
-  const totalItems = await Contact.countDocuments(filter);
-
-  return { data, totalItems };
+  return {
+    data: contacts,
+    totalItems: contactsCount,
+  };
 };
 
-export const getContactById = async (contactId) => {
-  const contact = await Contact.findById(contactId);
+export const getContactById = async (contactId, userId) => {
+  const contact = await Contact.findOne({ _id: contactId, userId });
   return contact;
 };
 
-export const addContact = async (data) => {
-  const newContact = await Contact.create(data);
-  return newContact;
+export const addContact = async (payload) => {
+  const contact = await Contact.create(payload);
+  return contact;
 };
 
-export const updateContact = async (contactId, data) => {
-  const updatedContact = await Contact.findByIdAndUpdate(
-    contactId,
-    data,
-    { new: true },
+export const updateContact = async (
+  contactId,
+  userId,
+  payload,
+  options = {},
+) => {
+  const rawResult = await Contact.findOneAndUpdate(
+    { _id: contactId, userId },
+    payload,
+    {
+      new: true,
+      includeResultMetadata: true,
+      ...options,
+    },
   );
-  return updatedContact;
+
+  if (!rawResult || !rawResult.value) return null;
+
+  return {
+    data: rawResult.value,
+    isNew: Boolean(rawResult?.lastErrorObject?.upserted),
+  };
 };
 
-export const removeContact = async (contactId) => {
-  const deletedContact = await Contact.findByIdAndDelete(contactId);
-  return deletedContact;
+export const removeContact = async (contactId, userId) => {
+  const contact = await Contact.findOneAndDelete({
+    _id: contactId,
+    userId,
+  });
+
+  return contact;
 };

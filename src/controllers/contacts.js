@@ -1,4 +1,3 @@
-// src/controllers/contacts.js
 import {
   getAllContacts,
   getContactById,
@@ -9,6 +8,8 @@ import {
 import createError from 'http-errors';
 
 export const getContactsController = async (req, res) => {
+  const { _id: userId } = req.user;
+
   const { page = 1, perPage = 10 } = req.query;
   const pageNum = parseInt(page, 10);
   const perPageNum = parseInt(perPage, 10);
@@ -23,13 +24,14 @@ export const getContactsController = async (req, res) => {
   if (isFavourite !== undefined) {
     filter.isFavourite = isFavourite === 'true';
   }
-  
+
   const { data: contacts, totalItems } = await getAllContacts({
     filter,
     skip,
     perPage: perPageNum,
     sortBy,
     sortOrder: validSortOrder,
+    userId,
   });
 
   const totalPages = Math.ceil(totalItems / perPageNum);
@@ -53,7 +55,9 @@ export const getContactsController = async (req, res) => {
 
 export const getContactByIdController = async (req, res) => {
   const { contactId } = req.params;
-  const contact = await getContactById(contactId);
+  const { _id: userId } = req.user;
+
+  const contact = await getContactById(contactId, userId);
 
   if (!contact) {
     throw createError(404, 'Contact not found');
@@ -67,7 +71,9 @@ export const getContactByIdController = async (req, res) => {
 };
 
 export const createContactController = async (req, res) => {
-  const contact = await addContact(req.body);
+  const { _id: userId } = req.user;
+
+  const contact = await addContact({ ...req.body, userId });
 
   res.status(201).json({
     status: 201,
@@ -78,22 +84,28 @@ export const createContactController = async (req, res) => {
 
 export const patchContactController = async (req, res) => {
   const { contactId } = req.params;
-  const updatedContact = await updateContact(contactId, req.body);
+  const { _id: userId } = req.user;
 
-  if (!updatedContact) {
+  const result = await updateContact(contactId, userId, req.body);
+
+  if (!result) {
     throw createError(404, 'Contact not found');
   }
+
+  const responseData = result.data || result;
 
   res.status(200).json({
     status: 200,
     message: 'Successfully patched a contact!',
-    data: updatedContact,
+    data: responseData,
   });
 };
 
 export const deleteContactController = async (req, res) => {
   const { contactId } = req.params;
-  const deletedContact = await removeContact(contactId);
+  const { _id: userId } = req.user;
+
+  const deletedContact = await removeContact(contactId, userId);
 
   if (!deletedContact) {
     throw createError(404, 'Contact not found');
