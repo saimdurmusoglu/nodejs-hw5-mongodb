@@ -1,4 +1,3 @@
-// src/routers/contacts.js
 import { Router } from 'express';
 import {
   getContactsController,
@@ -14,16 +13,15 @@ import {
   createContactSchema,
   updateContactSchema,
 } from '../schemas/contactsSchemas.js';
+import { authenticateMiddleware } from '../middlewares/authenticate.js';
 
 const router = Router();
 
+router.use(authenticateMiddleware);
+
 router.get('/', ctrlWrapper(getContactsController));
 
-router.get(
-  '/:contactId',
-  isValidId,
-  ctrlWrapper(getContactByIdController),
-);
+router.get('/:contactId', isValidId, ctrlWrapper(getContactByIdController));
 
 router.post(
   '/',
@@ -38,10 +36,6 @@ router.patch(
   ctrlWrapper(patchContactController),
 );
 
-router.delete(
-  '/:contactId',
-  isValidId,
-  ctrlWrapper(deleteContactController),
-);
+router.delete('/:contactId', isValidId, ctrlWrapper(deleteContactController));
 
 export default router;

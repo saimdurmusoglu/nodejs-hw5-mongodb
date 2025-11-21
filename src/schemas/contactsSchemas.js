@@ -1,19 +1,21 @@
 import Joi from 'joi';
 
 export const createContactSchema = Joi.object({
-  name: Joi.string().min(3).max(20).required(),
-  email: Joi.string().email().required(),
-  phoneNumber: Joi.string().required(),
-  isFavourite: Joi.boolean(),
+  name: Joi.string().min(3).max(30).required(),
+
+  phoneNumber: Joi.string().min(3).max(20).required(),
+
+  email: Joi.string().email().optional(),
+
+  isFavourite: Joi.boolean().optional(),
+
+  contactType: Joi.string().valid('work', 'home', 'personal').required(),
 });
 
 export const updateContactSchema = Joi.object({
-  name: Joi.string().min(3).max(20),
+  name: Joi.string().min(3).max(30),
+  phoneNumber: Joi.string().min(3).max(20),
   email: Joi.string().email(),
-  phoneNumber: Joi.string(),
   isFavourite: Joi.boolean(),
-}).min(1);
-
-export const updateFavouriteSchema = Joi.object({
-  isFavourite: Joi.boolean().required(),
+  contactType: Joi.string().valid('work', 'home', 'personal'),
 });
